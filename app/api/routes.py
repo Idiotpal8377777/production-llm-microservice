@@ -25,3 +25,17 @@ async def health_check() -> dict:
         "app_name": settings.APP_NAME,
         "version": settings.APP_VERSION,
     }
+
+from fastapi.responses import StreamingResponse
+
+@router.post("/stream-email")
+async def stream_email(order: CustomerOrder):
+    service = RetensionService()
+    return StreamingResponse(
+        service.stream_retention_email(order),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        },
+    )

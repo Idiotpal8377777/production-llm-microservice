@@ -7,6 +7,7 @@ import asyncio
 from fastapi import HTTPException 
 from app.core.logger import logger
 import time 
+from typing import AsyncGenerator
 
 
 class RetensionService:
@@ -94,6 +95,37 @@ class RetensionService:
                 )
                 last_error = e
                 continue
+
+
+  
+
+    async def stream_retention_email(self, payload: CustomerOrder) -> AsyncGenerator[str, None]:
+        system_prompt = (
+            "You are an empathetic FinTech retention specialist. "
+            "Write a short, persuasive retention email to the customer."
+        )
+        user_prompt = (
+            f"Customer ID: {payload.customer_id}\n"
+            f"Churn Score: {payload.churn_score}\n"
+            f"Support Ticket: {payload.ticket_text}"
+        )
+
+        # Notice: generate_content_stream returns an async iterator, not a single response
+        response_stream = await self.client.aio.models.generate_content_stream(
+            model="gemini-3.8-flash",
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+            ),
+        )
+
+        async for chunk in response_stream:
+            if chunk.text:  # Guard: some metadata/final chunks have chunk.text == None
+                # Replace raw newlines inside the token so they don't break the SSE \n\n delimiter
+                safe_text = chunk.text.replace("\n", "\\n")
+                yield f"data: {safe_text}\n\n"
+
+        yield "data: [DONE]\n\n"
                 
 
            
