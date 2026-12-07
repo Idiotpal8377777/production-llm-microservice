@@ -18,7 +18,7 @@ def test_health_endpoint():
 
 
 def test_invalid_payload_rejected_by_pydantic():
-    """Verify Pydantic blocks invalid churn_score (> 1.0) with 422."""
+    """Testing Pydantic blocks invalid churn_score (> 1.0) with 422."""
     bad_payload = {
         "customer_id": "CUST_999",
         "churn_score": 5.5,  # Invalid: must be <= 1.0
@@ -30,7 +30,7 @@ def test_invalid_payload_rejected_by_pydantic():
 
 
 def test_discount_guardrail_clamps_llm_hallucination():
-    """Force a fake LLM to hallucinate a 35% discount and prove our code clamps it to 20%."""
+    """Forcing  a fake LLM to hallucinate a 35% discount and prove our code clamps it to 20%."""
     # 1. Build a fake Gemini response object with a 35% discount hallucination
     fake_plan = RetentionResponse.model_construct(
         customer_id="CUST_101",
@@ -51,7 +51,7 @@ def test_discount_guardrail_clamps_llm_hallucination():
 
     # 2. Patch the Gemini network method with an AsyncMock returning our fake object
     with patch(
-        "app.core.chef.RetensionService.generate_response_with_retry",
+        "app.core.chef.RetensionService.generate_response",
         new_callable=AsyncMock,
         return_value=fake_gemini_response,
     ):
